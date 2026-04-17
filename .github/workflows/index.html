@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Writers' Hub</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f5f6fa;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      background: #283593;
+      color: white;
+      padding: 1em;
+      text-align: center;
+      margin-bottom: 1em;
+    }
+    .container {
+      max-width: 730px;
+      margin: auto;
+      padding: 1em;
+      background: white;
+      border-radius: 9px;
+      box-shadow: 0 8px 24px #c5cae994;
+    }
+    h1 {
+      letter-spacing: 1px;
+    }
+    .post-form {
+      margin-bottom: 2em;
+    }
+    .post-form input, .post-form textarea {
+      display: block;
+      width: 100%;
+      margin: .7em 0;
+      padding: .7em;
+      border-radius: 6px;
+      border: 1px solid #d1cdcd;
+      font-size: 1em;
+    }
+    .post-form button {
+      background-color: #3949ab;
+      color: white;
+      border: none;
+      padding: .8em 1.5em;
+      border-radius: 5px;
+      font-size: 1em;
+      cursor: pointer;
+    }
+    .posts-section {
+      margin-top: 1em;
+    }
+    .post-card {
+      background: #f2f4fd;
+      border-radius: 8px;
+      padding: 1em 1.5em;
+      margin-bottom: 1.5em;
+      box-shadow: 0 2px 10px #eceff1b0;
+    }
+    .post-title {
+      font-size: 1.3em;
+      font-weight: bold;
+      margin-bottom: .4em;
+      color: #2c387e;
+    }
+    .post-author {
+      font-style: italic;
+      color: #455a64;
+      margin-bottom: .3em;
+      font-size: .99em;
+    }
+    .post-content {
+      margin-bottom: 1em;
+      white-space: pre-wrap;
+      color: #222;
+    }
+    .comments-section {
+      margin-top: .7em;
+      padding-top: .7em;
+      border-top: 1px solid #dee1ef;
+    }
+    .comment {
+      margin-bottom: 6px;
+      padding-bottom: 3px;
+      border-bottom: 1px dashed #e0e4fb;
+    }
+    .comment-author {
+      font-size: .98em;
+      color: #546e7a;
+      font-weight: bold;
+    }
+    .comment-content {
+      font-size: .99em;
+      color: #333;
+      margin-left: .4em;
+    }
+    .add-comment-form input, .add-comment-form textarea {
+      width: 100%;
+      margin-top: .6em;
+      margin-bottom: .3em;
+      padding: .5em;
+      border-radius: 5px;
+      border: 1px solid #d1cdcd;
+    }
+    .add-comment-form button {
+      background-color: #5c6bc0;
+      color: white;
+      border: none;
+      padding: .5em 1.2em;
+      border-radius: 4px;
+      font-size: .97em;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Writers' Hub</h1>
+    <div>Share your story. Inspire others. Leave feedback and grow together.</div>
+  </header>
+  <div class="container">
+    <form class="post-form" id="postForm">
+      <h2>Post Your Story</h2>
+      <input type="text" id="author" placeholder="Your Name" required>
+      <input type="text" id="title" placeholder="Title" required>
+      <textarea id="content" placeholder="Your story here..." required rows="5"></textarea>
+      <button type="submit">Post</button>
+    </form>
+
+    <section class="posts-section" id="postsSection">
+      <!-- Posts go here -->
+    </section>
+  </div>
+
+<script>
+  let posts = [];
+
+  function renderPosts() {
+    const postsSection = document.getElementById('postsSection');
+    postsSection.innerHTML = '';
+    posts.slice().reverse().forEach((post, idx) => {
+      const postDiv = document.createElement('div');
+      postDiv.className = 'post-card';
+
+      postDiv.innerHTML = `
+        <div class="post-title">${escapeHtml(post.title)}</div>
+        <div class="post-author">by ${escapeHtml(post.author)}</div>
+        <div class="post-content">${escapeHtml(post.content)}</div>
+        <div class="comments-section" id="comments-${post.id}">
+          <strong>Comments:</strong>
+          <div>${post.comments.map(c => `
+            <div class="comment">
+              <span class="comment-author">${escapeHtml(c.author)}:</span>
+              <span class="comment-content">${escapeHtml(c.content)}</span>
+            </div>
+          `).join('')}</div>
+          <form class="add-comment-form" data-postid="${post.id}">
+            <input type="text" placeholder="Your name" required>
+            <input type="text" placeholder="Your feedback..." required>
+            <button type="submit">Add Comment</button>
+          </form>
+        </div>
+      `;
+      postsSection.appendChild(postDiv);
+
+      // Add event listener for this comment form
+      postDiv.querySelector('.add-comment-form').addEventListener('submit', function(e){
+        e.preventDefault();
+        const commentAuthor = this.children[0].value.trim();
+        const commentContent = this.children[1].value.trim();
+        if (commentAuthor && commentContent) {
+          addCommentHandler(post.id, commentAuthor, commentContent);
+          this.reset();
+        }
+      });
+    });
+  }
+
+  function addCommentHandler(postId, author, content) {
+    const post = posts.find(p => p.id === postId);
+    if (post) {
+      post.comments.push({ author, content });
+      renderPosts();
+    }
+  }
+
+  function escapeHtml(text) {
+    return text.replace(/[&<>"']/g, function (m) {
+      return ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      })[m];
+    });
+  }
+
+  document.getElementById('postForm').onsubmit = function(e) {
+    e.preventDefault();
+    const author = document.getElementById('author').value.trim();
+    const title = document.getElementById('title').value.trim();
+    const content = document.getElementById('content').value.trim();
+    if(author && title && content){
+      posts.push({
+        id: Date.now().toString(36)+Math.random().toString(36).substr(2,5),
+        author,
+        title,
+        content,
+        comments: []
+      });
+      this.reset();
+      renderPosts();
+    }
+  };
+
+  // Initial render
+  renderPosts();
+</script>
+</body>
+</html>
